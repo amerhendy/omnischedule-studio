@@ -1,0 +1,15 @@
+node_modules/
+.env
+.env.*
+!.env.example
+.env.blogger
+*.log
+data/
+dist/
+android/
+ios/
+.DS_Store
+*.sqlite
+*.sqlite-journal
+
+.env.linkedin

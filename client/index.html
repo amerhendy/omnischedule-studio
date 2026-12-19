@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>OmniSchedule Studio</title>
+  <meta name="description" content="إنشاء وتعديل والتحقق من ملفات CSV لمنشورات مجدولة على فيسبوك وواتساب وإكس وبلوجر ولينكدإن وبينترست." />
+  <meta name="theme-color" content="#0f766e" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="app-bar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">◷</span>
+      <div>
+        <h1>OmniSchedule Studio</h1>
+        <p>جدولة منشورات متعددة المنصات عبر ملف CSV موحّد</p>
+      </div>
+    </div>
+    <div class="app-bar-actions">
+      <span id="envBadge" class="badge badge-muted" title="بيئة التشغيل">…</span>
+      <button id="btnPermission" class="btn btn-ghost" type="button">تفعيل الإشعارات</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="أقسام التطبيق">
+    <button class="tab is-active" role="tab" data-tab="builder" type="button">منشئ الدفعة</button>
+    <button class="tab" role="tab" data-tab="table" type="button">الجدول</button>
+    <button class="tab" role="tab" data-tab="io" type="button">استيراد / تصدير</button>
+    <button class="tab" role="tab" data-tab="simulator" type="button">محاكي الإشعارات</button>
+    <button class="tab" role="tab" data-tab="providers" type="button">المنصات</button>
+    <button class="tab" role="tab" data-tab="settings" type="button">الإعدادات</button>
+  </nav>
+
+  <main>
+    <div id="authNotice" class="notice" hidden></div>
+    <!-- ─────────────── منشئ الدفعة ─────────────── -->
+    <section id="tab-builder" class="panel is-active" role="tabpanel">
+      <div class="grid grid-2">
+        <div class="card">
+          <h2>بيانات الدفعة</h2>
+          <div class="field-row">
+            <label class="field">
+              <span>المنصة</span>
+              <select id="bPlatform"></select>
+            </label>
+            <label class="field">
+              <span>أول يوم</span>
+              <input id="bStartDate" type="date" />
+            </label>
+          </div>
+          <div class="field-row">
+            <label class="field">
+              <span>عدد الأيام</span>
+              <input id="bDays" type="number" min="1" max="90" value="1" />
+            </label>
+            <label class="field">
+              <span>أوقات النشر (مفصولة بفاصلة)</span>
+              <input id="bTimes" type="text" value="18:00" placeholder="18:00, 21:30" />
+            </label>
+          </div>
+          <div class="field-row">
+            <label class="field">
+              <span>تنبيه قبل النشر (دقيقة)</span>
+              <input id="bNotify" type="number" min="0" max="10080" value="5" />
+            </label>
+            <label class="field">
+              <span>المنطقة الزمنية</span>
+              <input id="bTz" type="text" readonly />
+            </label>
+          </div>
+          <label class="field">
+            <span>عنوان المنشور (اختياري) — استخدم {date} {day} {n}</span>
+            <input id="bTitle" type="text" placeholder="منشور {date} رقم {n}" />
+          </label>
+          <label class="field">
+            <span>نص المنشور — استخدم {date} {day} {n} {platform}</span>
+            <textarea id="bText" rows="6" placeholder="اكتب نص المنشور هنا…"></textarea>
+          </label>
+          <div class="field-row">
+            <label class="field">
+              <span>ملف وسائط (media_ref)</span>
+              <input id="bMedia" type="text" placeholder="sample.png" />
+              <em id="bMediaError" class="hint field-error" hidden></em>
+            </label>
+            <label class="field">
+              <span>بادئة المعرّف (post_id)</span>
+              <input id="bPrefix" type="text" value="post" />
+            </label>
+          </div>
+          <div class="fields-head">
+            <h3>حقول <span id="bFieldsTitle">المنصة</span></h3>
+            <span class="hint">تظهر تلقائيًا حسب المنصة المختارة</span>
+          </div>
+          <div id="bFields" class="fields-grid"></div>
+
+          <details class="advanced">
+            <summary>خيارات متقدمة: extra_json خام (اختياري)</summary>
+            <textarea id="bExtra" class="ltr" rows="3" spellcheck="false" placeholder="{}"></textarea>
+            <p class="hint">لحقول غير معلنة فقط. ما تكتبه في الحقول أعلاه يُدمج فوق هذا الكائن ويغلبه.</p>
+          </details>
+          <div class="actions">
+            <button id="bPreview" class="btn btn-primary" type="button">توليد المعاينة</button>
+            <button id="bAdd" class="btn" type="button" disabled>إضافة إلى الجدول</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>حقول هذه المنصة</h2>
+          <div id="bProviderInfo" class="provider-info"></div>
+          <h3>المعاينة</h3>
+          <div id="bPreviewList" class="preview-list empty">لم يتم توليد أي شيء بعد.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─────────────── الجدول ─────────────── -->
+    <section id="tab-table" class="panel" role="tabpanel">
+      <div class="card">
+        <div class="filters">
+          <label class="field">
+            <span>بحث</span>
+            <input id="fQuery" type="search" placeholder="post_id أو نص" />
+          </label>
+          <label class="field">
+            <span>المنصة</span>
+            <select id="fPlatform"><option value="">الكل</option></select>
+          </label>
+          <label class="field">
+            <span>الحالة</span>
+            <select id="fStatus">
+              <option value="">الكل</option>
+              <option value="pending">قيد الانتظار</option>
+              <option value="notified">تم التنبيه</option>
+              <option value="snoozed">مؤجل</option>
+              <option value="published">تم النشر</option>
+              <option value="skipped">متجاوز</option>
+              <option value="failed">فشل</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>من تاريخ</span>
+            <input id="fFrom" type="date" />
+          </label>
+          <label class="field">
+            <span>إلى تاريخ</span>
+            <input id="fTo" type="date" />
+          </label>
+          <button id="fReset" class="btn btn-ghost" type="button">مسح</button>
+        </div>
+        <div class="stats" id="statsBar"></div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>post_id</th>
+                <th>المنصة</th>
+                <th>موعد النشر</th>
+                <th>التنبيه</th>
+                <th>الحالة</th>
+                <th>النص</th>
+                <th>إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─────────────── استيراد / تصدير ─────────────── -->
+    <section id="tab-io" class="panel" role="tabpanel">
+      <div class="grid grid-2">
+        <div class="card">
+          <h2>استيراد posts.csv</h2>
+          <p class="hint">الملف يُقرأ بترميز UTF-8 (مع أو بدون BOM). الاستيراد لا يمسح أي سجل سابق؛ يُدمج بـ post_id.</p>
+          <div class="file-row">
+            <label class="btn btn-ghost file-btn">اختيار ملف CSV<input id="ioFile" type="file" accept=".csv,text/csv" hidden /></label>
+            <span id="ioFileName" class="hint">لم يتم اختيار ملف</span>
+          </div>
+          <textarea id="ioText" class="ltr" rows="10" spellcheck="false" placeholder="post_id,platform,scheduled_at_iso,notify_before_min,title,text,media_ref,extra_json,status"></textarea>
+          <div class="actions">
+            <button id="ioValidate" class="btn" type="button">تحقق فقط</button>
+            <button id="ioImport" class="btn btn-primary" type="button">استيراد ودمج</button>
+            <button id="ioSample" class="btn btn-ghost" type="button">تحميل ملف نموذجي</button>
+          </div>
+          <div id="ioReport" class="report empty">لا توجد نتائج بعد.</div>
+        </div>
+        <div class="card">
+          <h2>تصدير</h2>
+          <p class="hint">CSV بترميز UTF-8 BOM ونهايات CRLF، جاهز لـ Excel. حزمة ZIP تضم CSV + مجلد الوسائط.</p>
+          <div class="actions column">
+            <button id="ioExportCsv" class="btn btn-primary" type="button">تنزيل posts.csv</button>
+            <button id="ioExportZip" class="btn" type="button">تنزيل الحزمة ZIP</button>
+            <button id="ioExportPending" class="btn btn-ghost" type="button">تصدير المعلّق فقط</button>
+            <button id="ioSeoBlock" class="btn btn-ghost" type="button">تنزيل بلوك SEO لبلوجر (Markdown)</button>
+          </div>
+          <h3>أعمدة العقد</h3>
+          <pre class="code" id="ioColumns"></pre>
+          <h3>إحصاءات التخزين</h3>
+          <div id="ioStats" class="stats"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─────────────── محاكي الإشعارات ─────────────── -->
+    <section id="tab-simulator" class="panel" role="tabpanel">
+      <div class="card">
+        <h2>محاكي الإشعارات</h2>
+        <p class="hint">نفس منطق الإشعارات الحقيقي، لكن بساعة تختارها. يحرّك الحالات فعلًا (pending ← notified) حتى تختبر المنطق قبل نقله للموبايل.</p>
+        <div class="field-row">
+          <label class="field">
+            <span>الوقت الافتراضي</span>
+            <input id="simNow" type="datetime-local" />
+          </label>
+          <label class="field">
+            <span>سماحية التأخير (دقيقة)</span>
+            <input id="simGrace" type="number" min="0" max="10080" value="60" />
+          </label>
+        </div>
+        <div class="actions">
+          <button id="simTick" class="btn btn-primary" type="button">تشغيل دورة إشعار</button>
+          <button id="simPlus1" class="btn" type="button">+ دقيقة</button>
+          <button id="simPlus5" class="btn" type="button">+ 5 دقائق</button>
+          <button id="simNext" class="btn" type="button">اقفز لأقرب تنبيه</button>
+          <button id="simPreview" class="btn btn-ghost" type="button">معاينة بدون تعديل</button>
+        </div>
+        <div id="simFeed" class="feed empty">لا توجد إشعارات في هذه الجلسة.</div>
+      </div>
+    </section>
+
+    <!-- ─────────────── المنصات ─────────────── -->
+    <section id="tab-providers" class="panel" role="tabpanel">
+      <div class="card">
+        <h2>مزودات المنصات</h2>
+        <p class="hint">كل منصة ملف واحد يطبّق العقد: validate / preparePayload / executeMode. إضافة منصة جديدة = ملف + سطر تسجيل.</p>
+        <div id="providerCards" class="provider-cards"></div>
+      </div>
+    </section>
+
+    <!-- ─────────────── الإعدادات ─────────────── -->
+    <section id="tab-settings" class="panel" role="tabpanel">
+      <div class="grid grid-2">
+        <div class="card">
+          <h2>مفاتيح المنصات (نمط API فقط)</h2>
+          <p class="hint" id="settingsBackendNote"></p>
+          <div id="settingsForm" class="settings-form"></div>
+          <div class="actions">
+            <button id="settingsSave" class="btn btn-primary" type="button">حفظ</button>
+            <button id="settingsClear" class="btn btn-ghost" type="button">مسح المفاتيح</button>
+          </div>
+          <p class="hint danger">لا تُدرج أي مفتاح في الكود أو المستودع. على الكمبيوتر تُقرأ المفاتيح من ملف <code>.env</code> ولا تُعاد قيمها للواجهة أبدًا.</p>
+        </div>
+        <div class="card">
+          <h2>حالة النظام</h2>
+          <div id="systemInfo" class="kv"></div>
+          <h3>الإشعارات</h3>
+          <div class="actions">
+            <button id="settingsPermission" class="btn" type="button">طلب صلاحية الإشعارات</button>
+            <button id="settingsTestNotify" class="btn btn-ghost" type="button">إشعار تجريبي</button>
+          </div>
+          <div id="permissionState" class="hint"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <dialog id="detailDialog" class="dialog">
+    <form method="dialog" class="dialog-body">
+      <h2 id="dlgTitle">تفاصيل المنشور</h2>
+      <div id="dlgContent"></div>
+      <div class="actions">
+        <button class="btn btn-ghost" value="close">إغلاق</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

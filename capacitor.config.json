@@ -1,0 +1,23 @@
+{
+  "appId": "com.omnischedule.studio",
+  "appName": "OmniSchedule Studio",
+  "webDir": "client",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https",
+    "iosScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": true
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_omnischedule",
+      "iconColor": "#0f766e",
+      "sound": "beep.wav"
+    },
+    "Preferences": {}
+  }
+}

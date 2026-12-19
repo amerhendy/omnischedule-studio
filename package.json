@@ -1,0 +1,32 @@
+{
+  "name": "omnischedule-studio",
+  "version": "1.7.0",
+  "private": true,
+  "description": "OmniSchedule Studio - offline-first multi-platform post scheduler with a unified CSV contract (Facebook, WhatsApp, X, Blogger, LinkedIn, Pinterest). Node.js desktop app + Capacitor-ready PWA client.",
+  "type": "module",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "test": "node --test tests/*.test.js",
+    "test:ui": "node tests/ui/bulk-builder.mjs",
+    "validate": "node scripts/validate-csv.js",
+    "simulate": "node scripts/simulate-notifications.js",
+    "sample": "node scripts/make-sample-csv.js",
+    "auth:google": "node scripts/google-auth.js",
+    "auth:pinterest": "node scripts/pinterest-auth.js",
+    "auth:linkedin": "node scripts/linkedin-auth.js",
+    "auth:facebook": "node scripts/facebook-auth.js",
+    "pinterest:boards": "node scripts/pinterest-boards.js",
+    "seo-block": "node scripts/seo-block.js",
+    "cap:init": "npx cap init \"OmniSchedule Studio\" com.omnischedule.studio --web-dir=client",
+    "cap:add:android": "npx cap add android",
+    "cap:sync": "npx cap sync android",
+    "cap:open": "npx cap open android"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}
